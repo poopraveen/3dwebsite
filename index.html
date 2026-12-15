@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Aster Residences — Interactive 3D Co-Living Tower</title>
+<meta name="description" content="Explore Aster Residences in 3D: pick a floor, see available units, prices and amenities, and book a viewing." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --ink:#14201f; --muted:#5d6b69; --paper:#f4f1ea; --card:#ffffff;
+    --teal:#1f6f68; --teal-2:#2f8f86; --sun:#e9b949; --line:#e2ddd2;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--paper);line-height:1.55}
+  h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:700;letter-spacing:-.01em}
+  a{color:inherit}
+
+  /* NAV */
+  nav{position:fixed;inset:0 0 auto 0;z-index:20;display:flex;align-items:center;justify-content:space-between;
+      padding:14px 28px;background:rgba(244,241,234,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .logo{font-family:Fraunces,serif;font-size:1.3rem;font-weight:700}
+  .logo span{background:var(--sun);padding:0 8px;border-radius:4px;margin-left:4px;font-style:italic}
+  nav ul{display:flex;gap:26px;list-style:none;font-size:.92rem;font-weight:500}
+  nav ul a{text-decoration:none;opacity:.8} nav ul a:hover{opacity:1}
+  .btn{display:inline-block;background:var(--teal);color:#fff;border:0;border-radius:999px;padding:11px 22px;
+       font:600 .92rem Inter,sans-serif;cursor:pointer;text-decoration:none;transition:.2s}
+  .btn:hover{background:var(--teal-2);transform:translateY(-1px)}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+
+  /* HERO / 3D */
+  #hero{position:relative;height:100vh;min-height:640px;overflow:hidden;
+        background:linear-gradient(180deg,#dfe7e6 0%,#eef0ea 55%,var(--paper) 100%)}
+  #scene{position:absolute;inset:0}
+  .hero-copy{position:absolute;left:28px;top:110px;max-width:430px;z-index:5;pointer-events:none}
+  .hero-copy *{pointer-events:auto}
+  .eyebrow{font-size:.78rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--teal)}
+  .hero-copy h1{font-size:clamp(2.2rem,4.6vw,3.6rem);line-height:1.05;margin:10px 0 14px}
+  .hero-copy p{color:var(--muted);margin-bottom:22px}
+  .stats{display:flex;gap:26px;margin-top:26px}
+  .stats b{display:block;font:700 1.5rem Fraunces,serif}
+  .stats small{color:var(--muted);font-size:.8rem}
+
+  .hint{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);z-index:5;font-size:.82rem;color:var(--muted);
+        background:rgba(255,255,255,.75);padding:8px 16px;border-radius:999px;border:1px solid var(--line)}
+  .view-btns{position:absolute;right:28px;bottom:22px;z-index:5;display:flex;gap:8px}
+  .view-btns button{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 14px;font:500 .82rem Inter;cursor:pointer}
+  .view-btns button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+  /* FLOOR PANEL */
+  #panel{position:absolute;right:28px;top:96px;width:330px;max-height:calc(100% - 170px);overflow:auto;z-index:6;
+         background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:18px;padding:22px;
+         box-shadow:0 20px 50px -20px rgba(20,32,31,.35);transform:translateX(120%);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+  #panel.open{transform:none}
+  #panel h3{font-size:1.5rem}
+  #panel .sub{color:var(--muted);font-size:.85rem;margin-bottom:14px}
+  .close{position:absolute;right:14px;top:12px;background:none;border:0;font-size:1.3rem;cursor:pointer;color:var(--muted)}
+  .unit{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-top:1px solid var(--line);font-size:.9rem}
+  .unit .tag{font-size:.72rem;font-weight:600;padding:3px 9px;border-radius:999px}
+  .tag.avail{background:#dcefe9;color:var(--teal)} .tag.res{background:#fbefd0;color:#8a6510} .tag.sold{background:#eee;color:#888}
+  .unit button{margin-left:8px;font-size:.75rem;padding:5px 10px}
+
+  /* SECTIONS */
+  section.block{padding:96px 28px;max-width:1180px;margin:0 auto}
+  .block h2{font-size:clamp(1.8rem,3.4vw,2.6rem);margin:8px 0 14px}
+  .lead{color:var(--muted);max-width:620px}
+  .grid{display:grid;gap:18px;margin-top:40px}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px}
+  .card .ico{width:42px;height:42px;border-radius:12px;background:#e4efed;display:grid;place-items:center;font-size:1.25rem;margin-bottom:14px}
+  .card h3{font-size:1.2rem;margin-bottom:6px}
+  .card p{color:var(--muted);font-size:.92rem}
+  .price{font:700 1.8rem Fraunces,serif;margin:12px 0 4px}
+  .price small{font:500 .85rem Inter;color:var(--muted)}
+  .card ul{list-style:none;margin:14px 0 20px;font-size:.9rem;color:var(--muted)}
+  .card li{padding:5px 0;border-top:1px dashed var(--line)}
+  .card.feature{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .card.feature p,.card.feature li,.card.feature .price small{color:#b9c4c2}
+  .card.feature li{border-color:#2c3a39}
+
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+  .map{aspect-ratio:4/3;border-radius:18px;background:
+        radial-gradient(circle at 48% 52%,var(--sun) 0 9px,transparent 10px),
+        radial-gradient(circle at 48% 52%,rgba(233,185,73,.25) 0 60px,transparent 61px),
+        repeating-linear-gradient(0deg,#e8e4da 0 1px,transparent 1px 42px),
+        repeating-linear-gradient(90deg,#e8e4da 0 1px,transparent 1px 42px),#fbfaf6;
+        border:1px solid var(--line);position:relative}
+  .pin{position:absolute;font-size:.75rem;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+  .dist{list-style:none;margin-top:20px}
+  .dist li{display:flex;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}
+  .dist b{font-weight:600}
+
+  form{display:grid;gap:12px;margin-top:20px}
+  input,select,textarea{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:12px;font:inherit;background:#fff}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  #formMsg{font-size:.9rem;color:var(--teal);min-height:1.2em}
+
+  footer{border-top:1px solid var(--line);padding:30px 28px;text-align:center;color:var(--muted);font-size:.85rem}
+
+  .reveal{opacity:0;transform:translateY(24px);transition:.8s cubic-bezier(.2,.8,.2,1)}
+  .reveal.in{opacity:1;transform:none}
+
+  #loader{position:absolute;inset:0;display:grid;place-items:center;z-index:4;color:var(--muted);font-size:.9rem;transition:opacity .6s}
+
+  @media (max-width:860px){
+    nav ul{display:none}
+    .hero-copy{top:86px;left:20px;right:20px}
+    .hero-copy p,.stats{display:none}
+    #panel{left:14px;right:14px;width:auto;top:auto;bottom:70px;max-height:48%}
+    .split{grid-template-columns:1fr}
+    .view-btns{right:50%;transform:translateX(50%);bottom:64px}
+    .hint{bottom:18px;white-space:nowrap}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Aster<span>living</span></div>
+  <ul>
+    <li><a href="#hero">Explore 3D</a></li>
+    <li><a href="#rooms">Rooms</a></li>
+    <li><a href="#amenities">Amenities</a></li>
+    <li><a href="#location">Location</a></li>
+  </ul>
+  <a class="btn" href="#contact">Book a viewing</a>
+</nav>
+
+<header id="hero">
+  <div id="scene"></div>
+  <div id="loader">Loading 3D tower…</div>
+
+  <div class="hero-copy">
+    <div class="eyebrow">Co-living hotel · Now leasing</div>
+    <h1>Pick your floor. See your view.</h1>
+    <p>Drag to orbit the tower, scroll to zoom, and tap any floor to see live room availability and prices.</p>
+    <a class="btn" href="#rooms">View room types</a>
+    <div class="stats">
+      <div><b>11</b><small>Floors</small></div>
+      <div><b>132</b><small>Furnished rooms</small></div>
+      <div><b>4 min</b><small>to MRT</small></div>
+    </div>
+  </div>
+
+  <aside id="panel" aria-live="polite">
+    <button class="close" aria-label="Close">×</button>
+    <h3 id="pTitle">Level 6</h3>
+    <div class="sub" id="pSub"></div>
+    <div id="pUnits"></div>
+  </aside>
+
+  <div class="view-btns">
+    <button data-view="orbit" class="on">Auto-orbit</button>
+    <button data-view="front">Front</button>
+    <button data-view="top">Aerial</button>
+    <button data-view="night">Night</button>
+  </div>
+  <div class="hint">🖱 Drag to rotate · Scroll to zoom · Tap a floor</div>
+</header>
+
+<section class="block reveal" id="rooms">
+  <div class="eyebrow">Room types</div>
+  <h2>Fully furnished, flexible leases.</h2>
+  <p class="lead">All-inclusive monthly rent — utilities, Wi-Fi, weekly housekeeping and access to every shared space. Leases from 3 months.</p>
+  <div class="grid g3">
+    <div class="card">
+      <div class="ico">🛏️</div><h3>Studio Single</h3>
+      <div class="price">S$1,650 <small>/ month</small></div>
+      <ul><li>14 sqm · Queen bed</li><li>Private bathroom</li><li>Work desk & wardrobe</li></ul>
+      <a class="btn ghost" href="#contact" data-room="Studio Single">Enquire</a>
+    </div>
+    <div class="card feature">
+      <div class="ico">🌇</div><h3>Corner Deluxe</h3>
+      <div class="price">S$2,150 <small>/ month</small></div>
+      <ul><li>20 sqm · Floor-to-ceiling glass</li><li>Kitchenette</li><li>Levels 7–11 city view</li></ul>
+      <a class="btn" href="#contact" data-room="Corner Deluxe">Enquire</a>
+    </div>
+    <div class="card">
+      <div class="ico">👥</div><h3>Twin Share</h3>
+      <div class="price">S$1,100 <small>/ person / month</small></div>
+      <ul><li>22 sqm · Two single beds</li><li>Private bathroom</li><li>Ideal for colleagues</li></ul>
+      <a class="btn ghost" href="#contact" data-room="Twin Share">Enquire</a>
+    </div>
+  </div>
+</section>
+
+<section class="block reveal" id="amenities">
+  <div class="eyebrow">Amenities</div>
+  <h2>Everything downstairs.</h2>
+  <div class="grid g3">
+    <div class="card"><div class="ico">🍳</div><h3>Shared kitchen</h3><p>Fully equipped cooking stations and a communal dining hall on Level 2.</p></div>
+    <div class="card"><div class="ico">💻</div><h3>Co-working lounge</h3><p>Quiet desks, meeting pods and fast fibre Wi-Fi throughout.</p></div>
+    <div class="card"><div class="ico">🏋️</div><h3>Gym</h3><p>24/7 access with cardio and free-weights zones.</p></div>
+    <div class="card"><div class="ico">🧺</div><h3>Laundry</h3><p>App-controlled washers and dryers on every other floor.</p></div>
+    <div class="card"><div class="ico">🔐</div><h3>Smart access</h3><p>Keyless entry, CCTV and a staffed lobby.</p></div>
+    <div class="card"><div class="ico">☕</div><h3>Ground-floor F&amp;B</h3><p>Café and retail podium opening soon.</p></div>
+  </div>
+</section>
+
+<section class="block reveal" id="location">
+  <div class="split">
+    <div>
+      <div class="eyebrow">Location</div>
+      <h2>Connected to the whole city.</h2>
+      <p class="lead">A short walk to the MRT, hawker centres and parks.</p>
+      <ul class="dist">
+        <li><b>MRT station</b><span>4 min walk</span></li>
+        <li><b>Hawker centre</b><span>3 min walk</span></li>
+        <li><b>Shopping mall</b><span>6 min walk</span></li>
+        <li><b>CBD</b><span>20 min by train</span></li>
+      </ul>
+    </div>
+    <div class="map">
+      <span class="pin" style="left:42%;top:40%">Aster Residences</span>
+      <span class="pin" style="left:12%;top:18%">MRT</span>
+      <span class="pin" style="left:66%;top:72%">Hawker</span>
+      <span class="pin" style="left:70%;top:20%">Mall</span>
+    </div>
+  </div>
+</section>
+
+<section class="block reveal" id="contact">
+  <div class="split">
+    <div>
+      <div class="eyebrow">Book a viewing</div>
+      <h2>See it in person.</h2>
+      <p class="lead">Tell us when you'd like to move in and we'll set up a viewing within 24 hours.</p>
+    </div>
+    <form id="enquiry">
+      <div class="row2"><input required name="name" placeholder="Full name" /><input required name="phone" placeholder="Phone / WhatsApp" /></div>
+      <input type="email" required name="email" placeholder="Email" />
+      <div class="row2">
+        <select name="room" id="roomSel"><option>Studio Single</option><option>Corner Deluxe</option><option>Twin Share</option></select>
+        <input type="date" name="date" />
+      </div>
+      <input name="unit" id="unitField" placeholder="Preferred unit (optional — pick one from the 3D view)" />
+      <textarea name="msg" rows="3" placeholder="Anything else?"></textarea>
+      <button class="btn" type="submit">Request viewing</button>
+      <div id="formMsg"></div>
+    </form>
+  </div>
+</section>
+
+<footer>© <span id="yr"></span> Aster Residences · Sample site — replace brand, prices and contact details before launch.</footer>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* ---------- Config: edit this to match the real property ---------- */
+const CONFIG = {
+  podiumLevels: 2,          // retail / F&B podium
+  residentialLevels: 9,     // levels 3..11
+  floorH: 3.2,
+  width: 22, depth: 14,
+  baysX: 6, baysZ: 4,
+};
+const TOTAL = CONFIG.podiumLevels + CONFIG.residentialLevels;
+
+/* Demo availability data (seeded so it's stable) */
+function rand(seed){ return () => (seed = (seed*16807) % 2147483647) / 2147483647; }
+const r = rand(42);
+const ROOM_TYPES = [
+  {name:'Studio Single', price:1650},
+  {name:'Twin Share',    price:2200},
+  {name:'Corner Deluxe', price:2150},
+];
+const floors = [];
+for (let lv = 1; lv <= TOTAL; lv++){
+  if (lv <= CONFIG.podiumLevels){
+    floors.push({lv, podium:true, units:[]});
+    continue;
+  }
+  const units = [];
+  for (let u = 1; u <= 14; u++){
+    const t = (u===1||u===14) ? ROOM_TYPES[2] : (u%4===0 ? ROOM_TYPES[1] : ROOM_TYPES[0]);
+    const x = r(); const status = x < .55 ? 'avail' : x < .72 ? 'res' : 'sold';
+    const bump = Math.round((lv-3)*25);
+    units.push({ id:`#${String(lv).padStart(2,'0')}-${String(u).padStart(2,'0')}`, type:t.name, price:t.price+bump, status });
+  }
+  floors.push({lv, podium:false, units});
+}
+
+/* ---------- Scene ---------- */
+const host = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(host.clientWidth, host.clientHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+host.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.fog = new THREE.Fog(0xe7ece8, 90, 220);
+
+const camera = new THREE.PerspectiveCamera(38, host.clientWidth/host.clientHeight, 0.1, 500);
+const isMobile = innerWidth < 860;
+camera.position.set(isMobile? 62:52, 30, isMobile? 70:58);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(isMobile? 0 : 6, 15, 0);
+controls.enableDamping = true;
+controls.minDistance = 25; controls.maxDistance = 140;
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.autoRotate = true; controls.autoRotateSpeed = 0.6;
+
+const hemi = new THREE.HemisphereLight(0xffffff, 0xcfc8b8, 0.7); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2dd, 2.2);
+sun.position.set(40, 70, 30); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left:-50,right:50,top:60,bottom:-30,near:1,far:200});
+scene.add(sun);
+
+/* ---------- Materials ---------- */
+const M = {
+  frame:  new THREE.MeshStandardMaterial({ color:0xf1f1ee, roughness:.55, metalness:.05 }),
+  slab:   new THREE.MeshStandardMaterial({ color:0xe6e6e2, roughness:.6 }),
+  glass:  new THREE.MeshPhysicalMaterial({ color:0x6fa39d, roughness:.08, metalness:.1, transmission:0, transparent:true, opacity:.78, envMapIntensity:1.4 }),
+  podiumGlass: new THREE.MeshPhysicalMaterial({ color:0x3f5f5b, roughness:.05, metalness:.3, envMapIntensity:1.6 }),
+  hoard:  new THREE.MeshStandardMaterial({ color:0xf7f7f5, roughness:.9 }),
+  ground: new THREE.MeshStandardMaterial({ color:0xd9d5cb, roughness:1 }),
+  paving: new THREE.MeshStandardMaterial({ color:0xb9b2a5, roughness:.95 }),
+  rail:   new THREE.MeshStandardMaterial({ color:0xb8bcbc, metalness:.8, roughness:.3 }),
+  tree:   new THREE.MeshStandardMaterial({ color:0x5f8f5a, roughness:.9 }),
+  trunk:  new THREE.MeshStandardMaterial({ color:0x6b5440, roughness:.9 }),
+  hi:     new THREE.MeshStandardMaterial({ color:0xe9b949, emissive:0xe9b949, emissiveIntensity:.35, transparent:true, opacity:.55 }),
+  sel:    new THREE.MeshStandardMaterial({ color:0x1f6f68, emissive:0x1f6f68, emissiveIntensity:.5, transparent:true, opacity:.6 }),
+};
+const box = (w,h,d,m,x=0,y=0,z=0, shadow=true) => {
+  const o = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), m);
+  o.position.set(x,y,z); o.castShadow = shadow; o.receiveShadow = true; return o;
+};
+
+/* ---------- Ground & site ---------- */
+const ground = new THREE.Mesh(new THREE.CircleGeometry(160, 64), M.ground);
+ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
+scene.add(box(60, .3, 44, M.paving, 0, .15, 2, false));
+const plinth = box(CONFIG.width+6, 1.4, CONFIG.depth+8, M.frame, 0, .7, 1); scene.add(plinth);
+
+// glass railing on plinth
+for (let i = 0; i < 14; i++){
+  const x = -CONFIG.width/2 - 2 + i * ((CONFIG.width+4)/13);
+  scene.add(box(.08, 1.1, .08, M.rail, x, 1.95, CONFIG.depth/2 + 4.6));
+}
+const railGlass = new THREE.Mesh(new THREE.BoxGeometry(CONFIG.width+4, .9, .04),
+  new THREE.MeshPhysicalMaterial({ color:0xddeeee, transparent:true, opacity:.25, roughness:0 }));
+railGlass.position.set(0, 1.9, CONFIG.depth/2 + 4.6); scene.add(railGlass);
+
+// trees
+function tree(x,z,s=1){
+  const g = new THREE.Group();
+  const t = box(.35*s, 2.4*s, .35*s, M.trunk, 0, 1.2*s, 0); g.add(t);
+  const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.8*s, 1), M.tree);
+  c.position.y = 3.3*s; c.castShadow = true; g.add(c);
+  g.position.set(x, 0, z); scene.add(g);
+}
+[[-26,18],[-20,22],[24,20],[29,14],[-30,-8],[30,-12],[-14,26],[14,27]].forEach(([x,z],i)=>tree(x,z,.9+((i*37)%5)/10));
+
+/* ---------- Tower ---------- */
+const tower = new THREE.Group(); scene.add(tower);
+const { width:W, depth:D, floorH:FH, baysX, baysZ } = CONFIG;
+const base = 1.4;
+const floorHit = [];      // invisible hit-boxes for raycasting
+const floorGlow = [];     // highlight shells
+
+for (let i = 0; i < TOTAL; i++){
+  const lv = i+1, y = base + i*FH, podium = lv <= CONFIG.podiumLevels;
+  // set back podium on the front-right corner (like an undercroft)
+  const w = W, d = D;
+
+  // slab
+  tower.add(box(w+.6, .35, d+.6, M.slab, 0, y+FH-.17, 0));
+
+  // glass skin
+  if (lv === 1){
+    tower.add(box(w-.4, FH-.35, d-.4, M.hoard, 0, y+(FH-.35)/2, 0));        // hoarded retail
+  } else {
+    tower.add(box(w-.5, FH-.35, d-.5, podium? M.podiumGlass : M.glass, 0, y+(FH-.35)/2, 0, false));
+  }
+
+  // mullions / fins
+  const finD = podium ? .25 : .55;
+  for (let b = 0; b <= baysX; b++){
+    const x = -w/2 + b*(w/baysX);
+    tower.add(box(.32, FH, finD, M.frame, x, y+FH/2, d/2+finD/2-.1));
+    tower.add(box(.32, FH, finD, M.frame, x, y+FH/2, -d/2-finD/2+.1));
+  }
+  for (let b = 0; b <= baysZ; b++){
+    const z = -d/2 + b*(d/baysZ);
+    tower.add(box(finD, FH, .32, M.frame, w/2+finD/2-.1, y+FH/2, z));
+    tower.add(box(finD, FH, .32, M.frame, -w/2-finD/2+.1, y+FH/2, z));
+  }
+  // horizontal sill bands (the "shelf" look in the photo)
+  if (!podium){
+    tower.add(box(w+1.2, .22, .9, M.frame, 0, y+.1, d/2+.4));
+    tower.add(box(.9, .22, d+1.2, M.frame, w/2+.4, y+.1, 0));
+  }
+
+  // hit box + glow
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(w+1.6, FH-.1, d+1.6), new THREE.MeshBasicMaterial({ visible:false }));
+  hit.position.set(0, y+FH/2, 0); hit.userData.lv = lv; tower.add(hit); floorHit.push(hit);
+  const glow = new THREE.Mesh(new THREE.BoxGeometry(w+1.7, FH-.3, d+1.7), M.hi);
+  glow.position.copy(hit.position); glow.visible = false; tower.add(glow); floorGlow.push(glow);
+}
+
+// roof
+const roofY = base + TOTAL*FH;
+tower.add(box(W+1.2, .6, D+1.2, M.frame, 0, roofY+.3, 0));
+tower.add(box(W*.4, 2.2, D*.45, M.frame, -W*.15, roofY+1.7, -D*.1));
+tower.add(box(W*.25, 1.2, D*.3, M.slab, W*.25, roofY+1.2, 0));
+
+// side service core with balconies (right side in the photo)
+const core = new THREE.Group();
+core.add(box(4, roofY-base, D*.6, M.frame, W/2+2.6, base+(roofY-base)/2, -D*.15));
+for (let i = CONFIG.podiumLevels; i < TOTAL; i++){
+  core.add(box(5.4, .25, D*.6+.6, M.frame, W/2+3.0, base+i*FH+.1, -D*.15));
+}
+tower.add(core);
+
+// banner (fictional brand)
+function bannerTexture(){
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 220;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0,0,1024,220);
+  g.fillStyle = '#e9b949'; g.fillRect(760,0,264,110);
+  g.fillStyle = '#14201f'; g.font = 'italic 700 54px Georgia'; g.fillText('aster', 820, 74);
+  g.font = '600 58px Inter, Arial'; g.fillText('CO-LIVING HOTEL', 40, 80);
+  g.font = '700 92px Inter, Arial'; g.fillText('NOW LEASING', 40, 190);
+  g.fillStyle = '#1f6f68'; g.fillRect(0,0,16,220);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+const banner = new THREE.Mesh(new THREE.PlaneGeometry(13, 2.8), new THREE.MeshStandardMaterial({ map:bannerTexture(), roughness:.8 }));
+banner.position.set(W/2 - 7.2, base + CONFIG.podiumLevels*FH + .2, D/2 + .72);
+tower.add(banner);
+
+tower.traverse(o => { if (o.isMesh && o.material === M.glass) o.receiveShadow = false; });
+
+/* ---------- Interaction ---------- */
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let hovered = null, selected = null;
+const panel = document.getElementById('panel');
+
+function pick(ev){
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((ev.clientX-rect.left)/rect.width)*2-1;
+  mouse.y = -((ev.clientY-rect.top)/rect.height)*2+1;
+  ray.setFromCamera(mouse, camera);
+  const h = ray.intersectObjects(floorHit)[0];
+  return h ? h.object.userData.lv : null;
+}
+function paint(){
+  floorGlow.forEach((g,i) => {
+    const lv = i+1;
+    g.visible = lv === hovered || lv === selected;
+    g.material = lv === selected ? M.sel : M.hi;
+  });
+}
+renderer.domElement.addEventListener('pointermove', e => {
+  const lv = pick(e);
+  if (lv !== hovered){ hovered = lv; paint(); renderer.domElement.style.cursor = lv ? 'pointer' : 'grab'; }
+});
+let downAt = null;
+renderer.domElement.addEventListener('pointerdown', e => downAt = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!downAt || Math.hypot(e.clientX-downAt[0], e.clientY-downAt[1]) > 6) return; // was a drag
+  const lv = pick(e);
+  if (lv) openFloor(lv);
+});
+
+function openFloor(lv){
+  selected = lv; paint();
+  controls.autoRotate = false; setView(null);
+  const f = floors[lv-1];
+  document.getElementById('pTitle').textContent = `Level ${lv}`;
+  const box = document.getElementById('pUnits');
+  if (f.podium){
+    document.getElementById('pSub').textContent = lv === 1 ? 'Ground floor · F&B / retail space for lease' : 'Lobby, co-working lounge & shared kitchen';
+    box.innerHTML = `<p style="font-size:.9rem;color:var(--muted)">${lv===1
+      ? 'Approx. 280 sqm frontage facing the main road. Ideal for café, restaurant or convenience retail.'
+      : 'Resident amenities floor — open to all tenants.'}</p>
+      <a class="btn" style="margin-top:14px" href="#contact" onclick="document.getElementById('unitField').value='Level ${lv} commercial enquiry'">Enquire</a>`;
+  } else {
+    const a = f.units.filter(u=>u.status==='avail').length;
+    document.getElementById('pSub').textContent = `${a} of ${f.units.length} rooms available · from S$${Math.min(...f.units.map(u=>u.price)).toLocaleString()}/mo`;
+    const label = {avail:'Available',res:'Reserved',sold:'Leased'};
+    box.innerHTML = f.units.map(u => `
+      <div class="unit">
+        <div><b>${u.id}</b><br><small style="color:var(--muted)">${u.type} · S$${u.price.toLocaleString()}</small></div>
+        <div><span class="tag ${u.status}">${label[u.status]}</span>${u.status==='avail'
+          ? `<button class="btn" data-unit="${u.id}" data-type="${u.type}">Hold</button>`:''}</div>
+      </div>`).join('');
+  }
+  panel.classList.add('open');
+  // fly camera to the floor
+  const y = base + (lv-.5)*FH;
+  tween(controls.target, new THREE.Vector3(0, y, 0));
+  const dir = camera.position.clone().sub(controls.target).setY(0).normalize();
+  tween(camera.position, new THREE.Vector3(dir.x*48, y+8, dir.z*48));
+}
+panel.querySelector('.close').onclick = () => { panel.classList.remove('open'); selected = null; paint(); };
+panel.addEventListener('click', e => {
+  const b = e.target.closest('button[data-unit]'); if (!b) return;
+  document.getElementById('unitField').value = b.dataset.unit;
+  document.getElementById('roomSel').value = b.dataset.type;
+  document.getElementById('contact').scrollIntoView();
+});
+
+/* simple tweens */
+const tweens = [];
+function tween(vec, to, dur=1100){ tweens.push({vec, from:vec.clone(), to, t0:performance.now(), dur}); }
+function runTweens(now){
+  for (let i = tweens.length-1; i >= 0; i--){
+    const tw = tweens[i], k = Math.min(1, (now-tw.t0)/tw.dur), e = 1-Math.pow(1-k,3);
+    tw.vec.lerpVectors(tw.from, tw.to, e);
+    if (k === 1) tweens.splice(i,1);
+  }
+}
+
+/* view buttons */
+const btns = [...document.querySelectorAll('.view-btns button')];
+let night = false;
+function setView(v){ btns.forEach(b => b.classList.toggle('on', b.dataset.view === v || (b.dataset.view==='night' && night))); }
+btns.forEach(b => b.onclick = () => {
+  const v = b.dataset.view, mid = base + TOTAL*FH/2;
+  if (v === 'night'){ toggleNight(); setView(controls.autoRotate ? 'orbit' : null); return; }
+  controls.autoRotate = v === 'orbit';
+  if (v === 'front'){ tween(controls.target, new THREE.Vector3(0, mid, 0)); tween(camera.position, new THREE.Vector3(8, mid, 75)); }
+  if (v === 'top'){   tween(controls.target, new THREE.Vector3(0, mid*.6, 0)); tween(camera.position, new THREE.Vector3(55, 95, 55)); }
+  setView(v);
+});
+
+/* night mode: lit windows */
+const windowLights = [];
+for (let i = CONFIG.podiumLevels; i < TOTAL; i++){
+  for (let b = 0; b < baysX; b++){
+    if (Math.random() < .45) continue;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(W/baysX - .6, FH-.9),
+      new THREE.MeshBasicMaterial({ color: Math.random()<.5 ? 0xffd79a : 0xfff1cf }));
+    m.position.set(-W/2 + (b+.5)*(W/baysX), base + i*FH + FH/2, D/2 - .2);
+    m.visible = false; tower.add(m); windowLights.push(m);
+  }
+}
+function toggleNight(){
+  night = !night;
+  document.getElementById('hero').style.background = night
+    ? 'linear-gradient(180deg,#0e1a2b 0%,#1b2a3a 60%,#24303a 100%)'
+    : 'linear-gradient(180deg,#dfe7e6 0%,#eef0ea 55%,var(--paper) 100%)';
+  document.querySelector('.hero-copy').style.color = night ? '#f4f1ea' : '';
+  scene.fog.color.set(night ? 0x1b2a3a : 0xe7ece8);
+  sun.intensity = night ? .15 : 2.2; hemi.intensity = night ? .25 : .7;
+  renderer.toneMappingExposure = night ? .8 : 1;
+  windowLights.forEach(w => w.visible = night);
+}
+
+/* ---------- Loop ---------- */
+function resize(){
+  camera.aspect = host.clientWidth/host.clientHeight; camera.updateProjectionMatrix();
+  renderer.setSize(host.clientWidth, host.clientHeight);
+}
+addEventListener('resize', resize);
+controls.addEventListener('start', () => { tweens.length = 0; });
+
+renderer.setAnimationLoop(now => {
+  runTweens(now);
+  controls.update();
+  renderer.render(scene, camera);
+});
+document.getElementById('loader').style.opacity = 0;
+setTimeout(() => document.getElementById('loader').remove(), 700);
+</script>
+
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  // reveal on scroll
+  const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add('in')), {threshold:.15});
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+  // room buttons prefill
+  document.querySelectorAll('[data-room]').forEach(a => a.addEventListener('click', () => {
+    document.getElementById('roomSel').value = a.dataset.room;
+  }));
+  // demo form handler — wire to your backend / WhatsApp / Formspree
+  document.getElementById('enquiry').addEventListener('submit', e => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target));
+    document.getElementById('formMsg').textContent = `Thanks ${d.name}! We'll contact you within 24 hours about ${d.unit || d.room}.`;
+    e.target.reset();
+  });
+</script>
+</body>
+</html>
