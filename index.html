@@ -4,8 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Aster Residences — Interactive 3D Co-Living Tower</title>
-<meta name="claude:search" content="A real-estate marketing website with an interactive 3D model of a white co-living hotel tower. Visitors orbit the building, tap a floor to see room availability and prices, switch to night mode, and book a viewing. Similar to a property developer's 3D unit selector or virtual sales gallery." />
-<meta name="description" content="Explore Aster Residences in 3D: pick a floor, see available units, prices and amenities, and book a viewing." />
+<meta name="claude:search" content="A real-estate marketing website with an interactive 3D model of a white co-living hotel tower. Visitors orbit the building, tap a floor to see room availability and prices, step inside furnished 3D rooms and shared spaces (dollhouse and walk-through views), switch to night mode, and book a viewing. Similar to a property developer's 3D unit selector or virtual sales gallery." />
+<meta name="description" content="Explore Aster Residences in 3D: pick a floor, step inside a furnished room, see available units, prices and amenities, and book a viewing." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
 <style>
@@ -62,6 +62,12 @@
   .unit .tag{font-size:.72rem;font-weight:600;padding:3px 9px;border-radius:999px}
   .tag.avail{background:#dcefe9;color:var(--teal)} .tag.res{background:#fbefd0;color:#8a6510} .tag.sold{background:#eee;color:#888}
   .unit button{margin-left:8px;font-size:.75rem;padding:5px 10px}
+  .unit button.ghost{margin-left:6px}
+  .step-in{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 16px}
+  .step-in .btn{font-size:.82rem;padding:9px 16px}
+  .card .see{display:inline-block;margin-top:12px;font-weight:600;font-size:.88rem;color:var(--teal);text-decoration:none}
+  .card.feature .see{color:var(--sun)}
+  .card .see:hover{text-decoration:underline}
 
   /* SECTIONS */
   section.block{padding:96px 28px;max-width:1180px;margin:0 auto}
@@ -122,6 +128,7 @@
   <div class="logo">Aster<span>living</span></div>
   <ul>
     <li><a href="#hero">Explore 3D</a></li>
+    <li><a href="#inside-studio" data-inside="studio">Inside a flat</a></li>
     <li><a href="#rooms">Rooms</a></li>
     <li><a href="#amenities">Amenities</a></li>
     <li><a href="#location">Location</a></li>
@@ -137,7 +144,8 @@
     <div class="eyebrow">Co-living hotel · Now leasing</div>
     <h1>Pick your floor. See your view.</h1>
     <p>Drag to orbit the tower, scroll to zoom, and tap any floor to see live room availability and prices.</p>
-    <a class="btn" href="#rooms">View room types</a>
+    <a class="btn" href="#inside-studio" data-inside="studio">Step inside a flat</a>
+    <a class="btn ghost" href="#rooms">View room types</a>
     <div class="stats">
       <div><b>11</b><small>Floors</small></div>
       <div><b>132</b><small>Furnished rooms</small></div>
@@ -158,7 +166,7 @@
     <button data-view="top">Aerial</button>
     <button data-view="night">Night</button>
   </div>
-  <div class="hint">🖱 Drag to rotate · Scroll to zoom · Tap a floor</div>
+  <div class="hint">🖱 Drag to rotate · Scroll to zoom · Tap a floor, then step inside</div>
 </header>
 
 <section class="block reveal" id="rooms">
@@ -171,18 +179,21 @@
       <div class="price">S$1,650 <small>/ month</small></div>
       <ul><li>14 sqm · Queen bed</li><li>Private bathroom</li><li>Work desk & wardrobe</li></ul>
       <a class="btn ghost" href="#contact" data-room="Studio Single">Enquire</a>
+      <br><a class="see" href="#inside-studio" data-inside="studio">See it furnished in 3D →</a>
     </div>
     <div class="card feature">
       <div class="ico">🌇</div><h3>Corner Deluxe</h3>
       <div class="price">S$2,150 <small>/ month</small></div>
       <ul><li>20 sqm · Floor-to-ceiling glass</li><li>Kitchenette</li><li>Levels 7–11 city view</li></ul>
       <a class="btn" href="#contact" data-room="Corner Deluxe">Enquire</a>
+      <br><a class="see" href="#inside-deluxe" data-inside="deluxe">See it furnished in 3D →</a>
     </div>
     <div class="card">
       <div class="ico">👥</div><h3>Twin Share</h3>
       <div class="price">S$1,100 <small>/ person / month</small></div>
       <ul><li>22 sqm · Two single beds</li><li>Private bathroom</li><li>Ideal for colleagues</li></ul>
       <a class="btn ghost" href="#contact" data-room="Twin Share">Enquire</a>
+      <br><a class="see" href="#inside-twin" data-inside="twin">See it furnished in 3D →</a>
     </div>
   </div>
 </section>
@@ -191,11 +202,12 @@
   <div class="eyebrow">Amenities</div>
   <h2>Everything downstairs.</h2>
   <div class="grid g3">
-    <div class="card"><div class="ico">🍳</div><h3>Shared kitchen</h3><p>Fully equipped cooking stations and a communal dining hall on Level 2.</p></div>
-    <div class="card"><div class="ico">💻</div><h3>Co-working lounge</h3><p>Quiet desks, meeting pods and fast fibre Wi-Fi throughout.</p></div>
+    <div class="card"><div class="ico">🍳</div><h3>Shared kitchen</h3><p>Fully equipped cooking stations and a communal dining hall on Level 2.</p><a class="see" href="#inside-kitchen" data-inside="kitchen">Look inside in 3D →</a></div>
+    <div class="card"><div class="ico">💻</div><h3>Co-working lounge</h3><p>Quiet desks, meeting pods and fast fibre Wi-Fi throughout.</p><a class="see" href="#inside-cowork" data-inside="cowork">Look inside in 3D →</a></div>
     <div class="card"><div class="ico">🏋️</div><h3>Gym</h3><p>24/7 access with cardio and free-weights zones.</p></div>
     <div class="card"><div class="ico">🧺</div><h3>Laundry</h3><p>App-controlled washers and dryers on every other floor.</p></div>
     <div class="card"><div class="ico">🔐</div><h3>Smart access</h3><p>Keyless entry, CCTV and a staffed lobby.</p></div>
+    <div class="card"><div class="ico">🛋️</div><h3>Residents' lounge</h3><p>Curved sofas, armchair corners, a coffee bar and a TV corner on Level 2.</p><a class="see" href="#inside-lounge" data-inside="lounge">Look inside in 3D →</a></div>
     <div class="card"><div class="ico">☕</div><h3>Ground-floor F&amp;B</h3><p>Café and retail podium opening soon.</p></div>
   </div>
 </section>
@@ -256,6 +268,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import './interior.js';   // furnished 3D interiors ("Step inside")
 
 /* ---------- Config: edit this to match the real property ---------- */
 const CONFIG = {
@@ -491,16 +504,18 @@ function openFloor(lv){
     box.innerHTML = `<p style="font-size:.9rem;color:var(--muted)">${lv===1
       ? 'Approx. 280 sqm frontage facing the main road. Ideal for café, restaurant or convenience retail.'
       : 'Resident amenities floor — open to all tenants.'}</p>
+      ${lv===2 ? `<div class="step-in"><button class="btn" data-inside="lounge">Step inside the lounge</button><button class="btn ghost" data-inside="cowork">Co-working</button><button class="btn ghost" data-inside="kitchen">Kitchen</button></div>` : ''}
       <a class="btn" style="margin-top:14px" href="#contact" onclick="document.getElementById('unitField').value='Level ${lv} commercial enquiry'">Enquire</a>`;
   } else {
     const a = f.units.filter(u=>u.status==='avail').length;
     document.getElementById('pSub').textContent = `${a} of ${f.units.length} rooms available · from S$${Math.min(...f.units.map(u=>u.price)).toLocaleString()}/mo`;
     const label = {avail:'Available',res:'Reserved',sold:'Leased'};
-    box.innerHTML = f.units.map(u => `
+    const KEY = {'Studio Single':'studio','Corner Deluxe':'deluxe','Twin Share':'twin'};
+    box.innerHTML = `<div class="step-in"><button class="btn" data-inside="studio" data-level="${lv}">Step inside a furnished room</button></div>` + f.units.map(u => `
       <div class="unit">
         <div><b>${u.id}</b><br><small style="color:var(--muted)">${u.type} · S$${u.price.toLocaleString()}</small></div>
         <div><span class="tag ${u.status}">${label[u.status]}</span>${u.status==='avail'
-          ? `<button class="btn" data-unit="${u.id}" data-type="${u.type}">Hold</button>`:''}</div>
+          ? `<button class="btn" data-unit="${u.id}" data-type="${u.type}">Hold</button>`:''}<button class="btn ghost" data-inside="${KEY[u.type]}" data-level="${lv}" data-unitid="${u.id}" aria-label="See ${u.id} inside in 3D">Inside</button></div>
       </div>`).join('');
   }
   panel.classList.add('open');
@@ -574,6 +589,7 @@ addEventListener('resize', resize);
 controls.addEventListener('start', () => { tweens.length = 0; });
 
 renderer.setAnimationLoop(now => {
+  if (document.body.classList.contains('inside-open')) return;   // paused while a 3D interior is open
   runTweens(now);
   controls.update();
   renderer.render(scene, camera);
